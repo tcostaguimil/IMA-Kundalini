@@ -50,6 +50,16 @@ button:focus-visible,input:focus-visible{outline:2px solid #8fa2ff;outline-offse
 .sl{display:flex;align-items:center;gap:8px;color:var(--dim);font:12px "JetBrains Mono",monospace}
 #nv{margin-left:auto}
 .sl input{width:100px;height:44px;accent-color:#c77dff}
+#menuBtn,#uiHead{display:none}
+@media (max-width:700px),(pointer:coarse) and (max-width:1024px){
+  #top{padding:10px 12px}h1{font-size:19px}.sub{display:none}#phase{min-width:0}#phase strong{font-size:12px}#bar{width:110px}
+  #menuBtn{display:block;position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:4;background:#0a0d1ae6;color:var(--ink)}
+  #ui{display:none;max-height:62vh;overflow-y:auto;background:#05070fF2;border-top:1px solid var(--line);border-radius:16px 16px 0 0;padding-top:6px}
+  body.menu #ui{display:block}body.menu #menuBtn{display:none}
+  #uiHead{display:flex;justify-content:space-between;align-items:center;padding:2px 0 8px}
+  .sl{width:100%;justify-content:space-between;margin:0!important}.sl input{flex:1;width:auto}
+  #card{top:64px}
+}
 #card{position:fixed;z-index:4;right:14px;top:96px;width:min(300px,calc(100% - 28px));padding:16px 18px;border-radius:14px;border:1px solid var(--line);background:#070a16e8;backdrop-filter:blur(8px);display:none}
 #card.on{display:block}
 #card h2{margin:0 0 2px;font:600 20px/1.15 "Inter",system-ui}
@@ -62,7 +72,9 @@ button:focus-visible,input:focus-visible{outline:2px solid #8fa2ff;outline-offse
 </style>
 <div id="load">génération du corps…</div>
 <div id="card" role="dialog" aria-live="polite"><button id="x" aria-label="Fermer">×</button><h2 id="cn"></h2><div class="k" id="ck"></div><dl id="cd"></dl><p id="cp"></p></div>
+<button class="b" id="menuBtn" aria-expanded="false" aria-controls="ui">Réglages</button>
 <div id="ui">
+  <div id="uiHead"><strong>Réglages</strong><button class="b" id="menuX">Fermer</button></div>
   <div id="chips"></div>
   <div id="ctl">
     <button class="b" id="play" aria-label="Pause">❚❚</button>
@@ -115,11 +127,12 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0x03040a, 0.07);
 const camera = new THREE.PerspectiveCamera(34, innerWidth/innerHeight, 0.05, 60);
-camera.position.set(1.3, 0.35, 4.3);
+const homeDist=()=>Math.max(4.3,0.95/(Math.tan(17*Math.PI/180)*innerWidth/innerHeight));
+camera.position.set(1.3, 0.35, 4.3).setLength(homeDist());
 const controls = new OrbitControls(camera, canvas);
 controls.target.set(0, 0.1, 0);
 controls.enableDamping = true; controls.dampingFactor = 0.06;
-controls.minDistance = 0.7; controls.maxDistance = 8;
+controls.minDistance = 0.7; controls.maxDistance = 10;
 controls.autoRotate = true; controls.autoRotateSpeed = 0.45;
 controls.maxPolarAngle = Math.PI*0.9;
 
@@ -576,8 +589,9 @@ function focus(i){
   [...chips.children].forEach((c,k)=>c.setAttribute('aria-pressed',k===i?'true':'false'));
   focusT=chPos[i].clone();const dir=camera.position.clone().sub(controls.target).normalize();camGoal=focusT.clone().addScaledVector(dir,i===6?0.9:0.75);
   setRot(false);setFollow(false);
+  document.body.classList.remove('menu');document.getElementById('menuBtn').setAttribute('aria-expanded','false');
 }
-document.getElementById('x').onclick=()=>{card.classList.remove('on');[...chips.children].forEach(c=>c.setAttribute('aria-pressed','false'));focusT=V(0,0.1,0);const dir=camera.position.clone().sub(controls.target).normalize();camGoal=focusT.clone().addScaledVector(dir,4.3);};
+document.getElementById('x').onclick=()=>{card.classList.remove('on');[...chips.children].forEach(c=>c.setAttribute('aria-pressed','false'));focusT=V(0,0.1,0);const dir=camera.position.clone().sub(controls.target).normalize();camGoal=focusT.clone().addScaledVector(dir,homeDist());};
 controls.addEventListener('start',()=>{camGoal=null;});
 
 let playing=true,speed=1.5,cyc=0,showLab=true;
@@ -594,8 +608,10 @@ tog('th2',v=>{halo.visible=v;});
 document.getElementById('cwi').oninput=e=>{chW=+e.target.value;fatMats.forEach(m=>m.linewidth=chW);};
 document.getElementById('nvi').oninput=e=>{U.uNerve.value=+e.target.value;};
 document.querySelectorAll('.sl input').forEach(inp=>{const o=document.createElement('output');o.style.cssText='min-width:3.2em;color:var(--ink)';const f=()=>{o.textContent=(+inp.value).toFixed(inp.step<0.01?4:2);};f();inp.addEventListener('input',f);inp.parentNode.appendChild(o);});
+{const mb=document.getElementById('menuBtn');const setM=v=>{document.body.classList.toggle('menu',v);mb.setAttribute('aria-expanded',v);};
+ mb.onclick=()=>setM(true);document.getElementById('menuX').onclick=()=>setM(false);}
 let haloI=0.1;document.getElementById('hi').oninput=e=>{haloI=+e.target.value;};
-let follow=false;const followB=tog('tf',v=>{follow=v;if(v){camGoal=null;}else{focusT=V(0,0.1,0);const dir=camera.position.clone().sub(controls.target).normalize();camGoal=focusT.clone().addScaledVector(dir,4.3);}});
+let follow=false;const followB=tog('tf',v=>{follow=v;if(v){camGoal=null;}else{focusT=V(0,0.1,0);const dir=camera.position.clone().sub(controls.target).normalize();camGoal=focusT.clone().addScaledVector(dir,homeDist());}});
 function setFollow(v){follow=v;followB.setAttribute('aria-pressed',v);}
 document.getElementById('ti').oninput=e=>{THK.value=+e.target.value;};
 const rotB=tog('tr',v=>{controls.autoRotate=v;});
